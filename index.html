@@ -59,28 +59,56 @@
       flex: 1 1 auto;
       min-height: 0;
       display: flex;
-      align-items: center;
+      align-items: stretch;
       justify-content: center;
       overflow: hidden;
     }
-    .board-wrap {
-      position: relative;
+    .sprite-grid {
+      width: 100%;
       height: 100%;
-      max-width: 100%;
-      aspect-ratio: 4 / 3;
-      border-radius: 8px;
+      display: grid;
+      gap: 3px;
+      min-height: 0;
+    }
+    .sprite-cell {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
       overflow: hidden;
-      border: 1px solid var(--border);
-      background: #090b10;
-      line-height: 0;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      background-repeat: no-repeat;
+      transition: opacity 0.14s ease, filter 0.14s ease;
     }
-    @media (max-aspect-ratio: 4/3) {
-      .board-wrap {
-        width: 100%;
-        height: auto;
-        max-height: 100%;
-      }
+    .sprite-cell.eliminated {
+      filter: grayscale(0.9) brightness(0.32);
     }
+    .sprite-cell .cross {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0;
+      transform: scale(0.85); transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 3;
+    }
+    .sprite-cell.eliminated .cross { opacity: 1; transform: scale(1); }
+    .sprite-cell .name-pill {
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      bottom: 2px;
+      z-index: 2;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.82);
+      border-radius: 4px;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.2;
+      pointer-events: none;
+    }
+    .sprite-cell .name-pill.std { font-size: clamp(9px, 2.5vw, 12px); padding: 2px 3px; }
+    .sprite-cell .name-pill.mega { font-size: clamp(7px, 1.8vw, 10px); padding: 1px 2px; }
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
@@ -245,6 +273,7 @@
         document.getElementById("toggle-guesses-btn").addEventListener("click", () => {
       document.getElementById("guesses-panel").classList.toggle("hidden");
     });
+    window.addEventListener('resize', renderBoards);
     renderAll();
       });
     });
@@ -254,6 +283,7 @@
       document.getElementById("toggle-guesses-btn").addEventListener("click", () => {
       document.getElementById("guesses-panel").classList.toggle("hidden");
     });
+    window.addEventListener('resize', renderBoards);
     renderAll();
     });
 
@@ -274,6 +304,7 @@
           document.getElementById("toggle-guesses-btn").addEventListener("click", () => {
       document.getElementById("guesses-panel").classList.toggle("hidden");
     });
+    window.addEventListener('resize', renderBoards);
     renderAll();
         });
         tabsEl.appendChild(btn);
@@ -335,23 +366,29 @@
       right.append(secretLabel, pickBtn, toggleBtn, resetBtn);
       header.append(left, right);
 
-      const wrapper = document.createElement("div");
-      wrapper.className = "board-wrap";
-
-      const img = document.createElement("img");
-      img.src = theme.image;
-      img.alt = theme.label;
+      const isPortrait = window.innerHeight > window.innerWidth;
+      const dispCols = isPortrait ? theme.rows : theme.cols;
+      const dispRows = isPortrait ? theme.cols : theme.rows;
 
       const grid = document.createElement("div");
-      grid.className = "board-grid";
-      grid.style.gridTemplateColumns = `repeat(${theme.cols}, minmax(0, 1fr))`;
-      grid.style.gridTemplateRows = `repeat(${theme.rows}, minmax(0, 1fr))`;
+      grid.className = "sprite-grid";
+      grid.style.gridTemplateColumns = `repeat(${dispCols}, minmax(0, 1fr))`;
+      grid.style.gridTemplateRows = `repeat(${dispRows}, minmax(0, 1fr))`;
 
       theme.characters.forEach((name, idx) => {
         const id = idx + 1;
+        const srcCol = idx % theme.cols;
+        const srcRow = Math.floor(idx / theme.cols);
+        const posX = theme.cols > 1 ? (srcCol / (theme.cols - 1)) * 100 : 0;
+        const posY = theme.rows > 1 ? (srcRow / (theme.rows - 1)) * 100 : 0;
+
         const cell = document.createElement("div");
-        cell.className = "cell" + (st.eliminated.has(id) ? " eliminated" : "");
+        cell.className = "sprite-cell" + (st.eliminated.has(id) ? " eliminated" : "");
         cell.title = `#${id} · ${name}`;
+        cell.style.backgroundImage = `url("${theme.image}")`;
+        cell.style.backgroundSize = `${theme.cols * 100}% ${theme.rows * 100}%`;
+        cell.style.backgroundPosition = `${posX}% ${posY}%`;
+
         cell.innerHTML = `
           <div class="cross" aria-hidden="true">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:100%;">
@@ -369,10 +406,9 @@
         grid.appendChild(cell);
       });
 
-      wrapper.append(img, grid);
       const stage = document.createElement("div");
       stage.className = "board-stage";
-      stage.appendChild(wrapper);
+      stage.appendChild(grid);
       card.append(header, stage);
       return card;
     }
@@ -420,6 +456,7 @@
     document.getElementById("toggle-guesses-btn").addEventListener("click", () => {
       document.getElementById("guesses-panel").classList.toggle("hidden");
     });
+    window.addEventListener('resize', renderBoards);
     renderAll();
   </script>
 </body>
