@@ -141,8 +141,12 @@
       position: absolute; inset: 0; display: grid;
     }
     .cell {
-      position: relative; cursor: pointer; display: flex; align-items: flex-end;
-      justify-content: center; padding: 2px; transition: background 0.14s ease;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      cursor: pointer;
+      transition: background 0.14s ease;
     }
     .cell.eliminated { background: rgba(8, 10, 16, 0.76); }
     .cell .cross {
@@ -151,12 +155,24 @@
     }
     .cell.eliminated .cross { opacity: 1; transform: scale(1); }
     .cell .name-pill {
-      z-index: 2; font-weight: 700; color: #fff; background: rgba(0, 0, 0, 0.78);
-      border-radius: 999px; max-width: 96%; overflow: hidden; text-overflow: ellipsis;
-      white-space: nowrap; line-height: 1.25;
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      bottom: 2px;
+      z-index: 2;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.8);
+      border-radius: 4px;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.2;
+      pointer-events: none;
     }
-    .cell .name-pill.std { font-size: 11px; padding: 2px 7px; }
-    .cell .name-pill.mega { font-size: 8.5px; padding: 1px 4px; }
+    .cell .name-pill.std { font-size: clamp(7.5px, 2.1vw, 11px); padding: 1px 3px; }
+    .cell .name-pill.mega { font-size: clamp(6px, 1.35vw, 9px); padding: 1px 2px; }
     .cell.eliminated .name-pill { opacity: 0.4; text-decoration: line-through; }
 
     .guesses-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
@@ -328,8 +344,8 @@
 
       const grid = document.createElement("div");
       grid.className = "board-grid";
-      grid.style.gridTemplateColumns = `repeat(${theme.cols}, 1fr)`;
-      grid.style.gridTemplateRows = `repeat(${theme.rows}, 1fr)`;
+      grid.style.gridTemplateColumns = `repeat(${theme.cols}, minmax(0, 1fr))`;
+      grid.style.gridTemplateRows = `repeat(${theme.rows}, minmax(0, 1fr))`;
 
       theme.characters.forEach((name, idx) => {
         const id = idx + 1;
@@ -343,7 +359,7 @@
               <line x1="84" y1="16" x2="16" y2="84" stroke="#ef4444" stroke-width="${isMega ? 11 : 8}" stroke-linecap="round" />
             </svg>
           </div>
-          <span class="name-pill ${isMega ? "mega" : "std"}">${isMega ? name : id + " · " + name}</span>
+          <span class="name-pill ${isMega ? "mega" : "std"}">${name}</span>
         `;
         cell.addEventListener("click", () => {
           if (st.eliminated.has(id)) st.eliminated.delete(id);
